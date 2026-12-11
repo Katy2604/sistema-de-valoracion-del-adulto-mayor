@@ -25,19 +25,17 @@ public class ValoracionDao {
     }
 
     // ── Marca una valoración como completada ─────────────
-    public void marcarCompletada(int valoracionId) {
+    public boolean marcarCompletada(int valoracionId) throws SQLException, ClassNotFoundException {
         String sql = "UPDATE valoraciones SET completada = 1 WHERE id = ?";
         try (Connection con = Dbconnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, valoracionId);
-            ps.executeUpdate();
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
+            return ps.executeUpdate() == 1;
         }
     }
 
     // ── Inserta o actualiza paciente_datos ───────────────
-    public void insertarPacienteDatos(PacienteDatos p, int valoracionId) {
+    public void insertarPacienteDatos(PacienteDatos p, int valoracionId) throws SQLException, ClassNotFoundException {
         // Usa INSERT ... ON DUPLICATE KEY UPDATE para soportar guardado parcial
         String sql =
             "INSERT INTO paciente_datos " +
@@ -91,14 +89,11 @@ public class ValoracionDao {
             else                                 ps.setNull(17, Types.TINYINT);
 
             ps.executeUpdate();
-
-        } catch (SQLException | ClassNotFoundException e) {
-            e.printStackTrace();
         }
     }
     
     // ── Inserta o actualiza entorno ──────────────────────
-public void insertarEntorno(entorno e) {
+public void insertarEntorno(entorno e) throws SQLException, ClassNotFoundException {
 
     String sql =
         "INSERT INTO entorno " +
@@ -142,87 +137,121 @@ public void insertarEntorno(entorno e) {
         ps.setString(13, nullIfBlank(e.getAnimalesVacunados()));
 
         ps.executeUpdate();
-
-    } catch (SQLException | ClassNotFoundException ex) {
-        ex.printStackTrace();
     }
 }
-public void insertarPatronVida(PatronVida p) {
-    String sql =
-        "INSERT INTO patron_vida (" +
-        "valoracion_id,relacion_familiar,ingreso_economico,dependencia_economica," +
-        "estado_nutricional,peso,talla,imc,cabello,mucosas,piel,labios,encias," +
-        "nariz_orejas,unas,sistema_oseo,estado_general," +
-        "kg_subidos,kg_perdidos,dentadura,guisa_alimentos," +
-        "problema_cavidad_oral,problema_dental_comer,problema_digestion," +
-        "alimentos_puede_comer,desayuno,comida,cena," +
-        "cepillado_dientes,bano,cambio_ropa,lavado_manos," +
-        "enfermedad_presente,tiene_tratamiento" +
-        ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) " +
-        "ON DUPLICATE KEY UPDATE " +
-        "relacion_familiar=VALUES(relacion_familiar),ingreso_economico=VALUES(ingreso_economico)," +
-        "dependencia_economica=VALUES(dependencia_economica),estado_nutricional=VALUES(estado_nutricional)," +
-        "peso=VALUES(peso), talla=VALUES(talla), imc=VALUES(imc)," +
-        "cabello=VALUES(cabello),mucosas=VALUES(mucosas),piel=VALUES(piel)," +
-        "labios=VALUES(labios),encias=VALUES(encias),nariz_orejas=VALUES(nariz_orejas)," +
-        "unas=VALUES(unas),sistema_oseo=VALUES(sistema_oseo),estado_general=VALUES(estado_general)," +
-        "kg_subidos=VALUES(kg_subidos),kg_perdidos=VALUES(kg_perdidos)," +
-        "dentadura=VALUES(dentadura),guisa_alimentos=VALUES(guisa_alimentos)," +
-        "problema_cavidad_oral=VALUES(problema_cavidad_oral),problema_dental_comer=VALUES(problema_dental_comer)," +
-        "problema_digestion=VALUES(problema_digestion),alimentos_puede_comer=VALUES(alimentos_puede_comer)," +
-        "desayuno=VALUES(desayuno),comida=VALUES(comida),cena=VALUES(cena)," +
-        "cepillado_dientes=VALUES(cepillado_dientes),bano=VALUES(bano),cambio_ropa=VALUES(cambio_ropa)," +
-        "lavado_manos=VALUES(lavado_manos),enfermedad_presente=VALUES(enfermedad_presente)," +
-        "tiene_tratamiento=VALUES(tiene_tratamiento)";
+public void insertarPatronVida(PatronVida p) throws SQLException, ClassNotFoundException {
+    String columnas =
+        "relacion_familiar, ingreso_economico, dependencia_economica, estado_nutricional, " +
+        "cabello, mucosas, piel, labios, encias, nariz_orejas, unas, sistema_oseo, estado_general, " +
+        "kg_subidos, kg_perdidos, dentadura, guisa_alimentos, problema_cavidad_oral, " +
+        "problema_dental_comer, problema_digestion, alimentos_puede_comer, desayuno, comida, cena, " +
+        "cepillado_dientes, bano, cambio_ropa, lavado_manos, enfermedad_presente, tiene_tratamiento";
 
-    try(Connection con = Dbconnection.getConnection();
-        PreparedStatement ps = con.prepareStatement(sql)) {
+    String insertar = "INSERT INTO patron_vida (valoracion_id, " + columnas + ") VALUES (" +
+        "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+    String actualizar = "UPDATE patron_vida SET " +
+        "relacion_familiar=?, ingreso_economico=?, dependencia_economica=?, estado_nutricional=?, " +
+        "cabello=?, mucosas=?, piel=?, labios=?, encias=?, nariz_orejas=?, unas=?, sistema_oseo=?, estado_general=?, " +
+        "kg_subidos=?, kg_perdidos=?, dentadura=?, guisa_alimentos=?, problema_cavidad_oral=?, " +
+        "problema_dental_comer=?, problema_digestion=?, alimentos_puede_comer=?, desayuno=?, comida=?, cena=?, " +
+        "cepillado_dientes=?, bano=?, cambio_ropa=?, lavado_manos=?, enfermedad_presente=?, tiene_tratamiento=? " +
+        "WHERE id=?";
 
-        ps.setInt(1, p.getValoracionId());
+    try (Connection con = Dbconnection.getConnection()) {
+        Integer idExistente = null;
+        try (PreparedStatement buscar = con.prepareStatement(
+                "SELECT id FROM patron_vida WHERE valoracion_id=? ORDER BY id LIMIT 1")) {
+            buscar.setInt(1, p.getValoracionId());
+            try (ResultSet rs = buscar.executeQuery()) {
+                if (rs.next()) idExistente = rs.getInt("id");
+            }
+        }
 
-        ps.setString(2,  nullIfBlank(p.getRelacionFamiliar()));
-        ps.setString(3,  nullIfBlank(p.getIngresoEconomico()));
-        ps.setString(4,  nullIfBlank(p.getDependenciaEconomica()));
-        ps.setString(5,  nullIfBlank(p.getEstadoNutricional()));
-        ps.setString(6,  nullIfBlank(p.getCabello()));
-        ps.setString(7, nullIfBlank(p.getMucosas()));
-        ps.setString(8, nullIfBlank(p.getPiel()));
-        ps.setString(9, nullIfBlank(p.getLabios()));
-        ps.setString(10, nullIfBlank(p.getEncias()));
-        ps.setString(11, nullIfBlank(p.getNarizOrejas()));
-        ps.setString(12, nullIfBlank(p.getUnas()));
-        ps.setString(13, nullIfBlank(p.getSistemaOseo()));
-        ps.setString(14, nullIfBlank(p.getEstadoGeneral()));
-        ps.setString(15, nullIfBlank(p.getKgSubidos()));
-        ps.setString(16, nullIfBlank(p.getKgPerdidos()));
-        ps.setString(17, nullIfBlank(p.getDentadura()));
-        ps.setString(18, nullIfBlank(p.getGuisaAlimentos()));
-
-        ps.setString(19, p.getProblemaCavidadOral());
-        ps.setString(20, p.getProblemaDentalComer());
-        ps.setString(21, p.getProblemaDigestion());
-
-        ps.setString(22, p.getAlimentosPuedeComer());
-
-        ps.setString(23, p.getDesayuno());
-        ps.setString(24, p.getComida());
-        ps.setString(25, p.getCena());
-
-        ps.setString(26, nullIfBlank(p.getCepilladoDientes()));
-        ps.setString(27, nullIfBlank(p.getBano()));
-        ps.setString(28, nullIfBlank(p.getCambioRopa()));
-        ps.setString(29, p.getLavadoManos());
-
-        ps.setString(30, p.getEnfermedadPresente());
-        ps.setString(31, p.getTieneTratamiento());
-
-        ps.executeUpdate();
-
-    } catch(Exception e) {
-        e.printStackTrace();
+        if (idExistente == null) {
+            try (PreparedStatement ps = con.prepareStatement(insertar)) {
+                ps.setInt(1, p.getValoracionId());
+                bindPatronVida(ps, p, 2);
+                ps.executeUpdate();
+            }
+        } else {
+            try (PreparedStatement ps = con.prepareStatement(actualizar)) {
+                bindPatronVida(ps, p, 1);
+                ps.setInt(31, idExistente);
+                ps.executeUpdate();
+            }
+        }
     }
 }
 
+private void bindPatronVida(PreparedStatement ps, PatronVida p, int inicio) throws SQLException {
+    ps.setString(inicio++, nullIfBlank(p.getRelacionFamiliar()));
+    ps.setString(inicio++, nullIfBlank(p.getIngresoEconomico()));
+    ps.setString(inicio++, nullIfBlank(p.getDependenciaEconomica()));
+    ps.setString(inicio++, nullIfBlank(p.getEstadoNutricional()));
+    ps.setString(inicio++, nullIfBlank(p.getCabello()));
+    ps.setString(inicio++, nullIfBlank(p.getMucosas()));
+    ps.setString(inicio++, nullIfBlank(p.getPiel()));
+    ps.setString(inicio++, nullIfBlank(p.getLabios()));
+    ps.setString(inicio++, nullIfBlank(p.getEncias()));
+    ps.setString(inicio++, nullIfBlank(p.getNarizOrejas()));
+    ps.setString(inicio++, nullIfBlank(p.getUnas()));
+    ps.setString(inicio++, nullIfBlank(p.getSistemaOseo()));
+    ps.setString(inicio++, nullIfBlank(p.getEstadoGeneral()));
+    ps.setString(inicio++, nullIfBlank(p.getKgSubidos()));
+    ps.setString(inicio++, nullIfBlank(p.getKgPerdidos()));
+    ps.setString(inicio++, nullIfBlank(p.getDentadura()));
+    ps.setString(inicio++, nullIfBlank(p.getGuisaAlimentos()));
+    ps.setString(inicio++, nullIfBlank(p.getProblemaCavidadOral()));
+    ps.setString(inicio++, nullIfBlank(p.getProblemaDentalComer()));
+    ps.setString(inicio++, nullIfBlank(p.getProblemaDigestion()));
+    ps.setString(inicio++, nullIfBlank(p.getAlimentosPuedeComer()));
+    ps.setString(inicio++, p.getDesayuno());
+    ps.setString(inicio++, p.getComida());
+    ps.setString(inicio++, p.getCena());
+    ps.setString(inicio++, nullIfBlank(p.getCepilladoDientes()));
+    ps.setString(inicio++, nullIfBlank(p.getBano()));
+    ps.setString(inicio++, nullIfBlank(p.getCambioRopa()));
+    ps.setString(inicio++, p.getLavadoManos());
+    ps.setString(inicio++, nullIfBlank(p.getEnfermedadPresente()));
+    ps.setString(inicio, nullIfBlank(p.getTieneTratamiento()));
+}
+
+public void insertarKatz(int valoracionId, int[] respuestas, int puntaje,
+                         String interpretacion) throws SQLException, ClassNotFoundException {
+    String[] columnas = {"bano", "vestido", "uso_wc", "movilidad", "continencia", "alimentacion"};
+    try (Connection con = Dbconnection.getConnection()) {
+        Integer idExistente = null;
+        try (PreparedStatement buscar = con.prepareStatement(
+                "SELECT id FROM katz WHERE valoracion_id=? ORDER BY id LIMIT 1")) {
+            buscar.setInt(1, valoracionId);
+            try (ResultSet rs = buscar.executeQuery()) {
+                if (rs.next()) idExistente = rs.getInt("id");
+            }
+        }
+
+        if (idExistente == null) {
+            String sql = "INSERT INTO katz (valoracion_id, bano, vestido, uso_wc, movilidad, " +
+                "continencia, alimentacion, puntaje_total, interpretacion) VALUES (?,?,?,?,?,?,?,?,?)";
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, valoracionId);
+                for (int i = 0; i < respuestas.length; i++) ps.setInt(i + 2, respuestas[i]);
+                ps.setInt(8, puntaje);
+                ps.setString(9, interpretacion);
+                ps.executeUpdate();
+            }
+        } else {
+            String sql = "UPDATE katz SET bano=?, vestido=?, uso_wc=?, movilidad=?, continencia=?, " +
+                "alimentacion=?, puntaje_total=?, interpretacion=? WHERE id=?";
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                for (int i = 0; i < respuestas.length; i++) ps.setInt(i + 1, respuestas[i]);
+                ps.setInt(7, puntaje);
+                ps.setString(8, interpretacion);
+                ps.setInt(9, idExistente);
+                ps.executeUpdate();
+            }
+        }
+    }
+}
 
     // ── Mapeo interno ─────────────────────────────────────
     private Valoracion mapear(ResultSet rs) throws SQLException {
