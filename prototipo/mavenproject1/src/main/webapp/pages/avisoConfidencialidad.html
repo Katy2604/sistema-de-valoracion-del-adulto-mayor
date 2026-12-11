@@ -376,7 +376,7 @@
         <button
           class="btn-primary"
           style="width:auto; padding: 12px 28px;"
-          onclick="navegar('formularioValoracion.html')">
+          onclick="aceptarYContinuar()">
 
           Acepto y continúo →
 
@@ -389,6 +389,14 @@
   </div>
 
 </div>
+
+<script>
+function aceptarYContinuar() {
+  sessionStorage.removeItem('valoracionId');
+  sessionStorage.removeItem('modoLectura');
+  navegar('formularioValoracion.html');
+}
+</script>
 
 </body>
 </html>
