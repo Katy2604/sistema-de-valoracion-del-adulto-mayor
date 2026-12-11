@@ -94,7 +94,17 @@ function recolectarSeccion2() { return { seccion: 2 }; }
 function recolectarSeccion3() { return { seccion: 3 }; }
 function recolectarSeccion4() { return { seccion: 4 }; }
 function recolectarSeccion5() { return { seccion: 5 }; }
-function recolectarSeccion6() { return { seccion: 6 }; }
+function recolectarSeccion6() {
+  var datos = {};
+  for (var i = 0; i < 6; i++) {
+    var respuesta = document.querySelector('input[name="katz' + i + '"]:checked');
+    if (!respuesta) {
+      throw new Error('Responde las seis actividades del Índice Katz antes de finalizar.');
+    }
+    datos['katz' + i] = parseInt(respuesta.value, 10);
+  }
+  return datos;
+}
 
 // =============================================
 // GUARDADO POR SECCIÓN
@@ -103,66 +113,50 @@ function recolectarSeccion6() { return { seccion: 6 }; }
 async function guardarSeccion(seccion) {
   try {
     if (seccion === 0) {
-        
-      if (!valoracionId) {
-        valoracionId = sessionStorage.getItem('valoracionId');
-      }
-      // Sección 1: crea la valoración y obtiene el ID
-      var datos = recolectarSeccion0();
-      var body  = new URLSearchParams(datos);
+      if (!valoracionId) valoracionId = sessionStorage.getItem('valoracionId');
 
-      // Servicios de salud es array — URLSearchParams no lo maneja solo
-      // Quitamos el string y agregamos cada valor por separado
-      body.delete('serviciosSalud');
-      datos.serviciosSalud.forEach(function(s) {
-        body.append('serviciosSalud', s);
+      var datos = recolectarSeccion0();
+      var body = new URLSearchParams();
+      Object.keys(datos).forEach(function(clave) {
+        if (clave !== 'serviciosSalud') body.append(clave, datos[clave] == null ? '' : datos[clave]);
       });
-      
+      datos.serviciosSalud.forEach(function(servicio) {
+        body.append('serviciosSalud', servicio);
+      });
       if (valoracionId) body.append('valoracionId', valoracionId);
 
-
-      var res  = await fetch('../api/valoraciones', { method: 'POST', body: body });
+      var res = await fetch('../api/valoraciones', { method: 'POST', body: body });
       var json = await res.json();
-
-      if (json.ok) {
-        valoracionId = json.valoracionId;
-        sessionStorage.setItem('valoracionId', valoracionId);
-        console.log('Valoración creada con ID:', valoracionId);
-      } else {
-        mostrarToast('Error al guardar datos del paciente: ' + (json.mensaje || ''), true);
+      if (!res.ok || !json.ok || !json.valoracionId) {
+        throw new Error(json.mensaje || 'No se pudieron guardar los datos generales.');
       }
-
+      valoracionId = json.valoracionId;
+      sessionStorage.setItem('valoracionId', valoracionId);
     } else {
-      // Secciones 2-7: guardan sobre la valoración existente
-      if (!valoracionId) {
-        valoracionId = sessionStorage.getItem('valoracionId');
-      }
-      if (!valoracionId) {
-        mostrarToast('No se encontró la valoración activa.', true);
-        return;
-      }
+      if (!valoracionId) valoracionId = sessionStorage.getItem('valoracionId');
+      if (!valoracionId) throw new Error('No se encontró la valoración activa.');
 
-      var datos = window['recolectarSeccion' + seccion]();
-      datos.valoracionId = valoracionId;
-      datos.seccion      = seccion;
+      var datosSeccion = window['recolectarSeccion' + seccion]();
+      datosSeccion.valoracionId = valoracionId;
+      datosSeccion.seccion = seccion;
 
-      var res  = await fetch('../api/valoraciones/seccion', {
+      var resSeccion = await fetch('../api/valoraciones/seccion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(datos)
+        body: JSON.stringify(datosSeccion)
       });
-      var json = await res.json();
-
-      if (!json.ok) {
-        mostrarToast('Error al guardar sección ' + (seccion + 1), true);
+      var jsonSeccion = await resSeccion.json();
+      if (!resSeccion.ok || !jsonSeccion.ok) {
+        throw new Error(jsonSeccion.mensaje || 'No se pudo guardar la sección ' + (seccion + 1) + '.');
       }
     }
 
-    mostrarToast('Guardado ✓');
-
+    mostrarToast('Guardado correctamente ✓');
+    return true;
   } catch (e) {
     console.error('Error guardando sección', seccion, e);
-    mostrarToast('Error de conexión al guardar.', true);
+    mostrarToast(e.message || 'Error de conexión al guardar.', true);
+    return false;
   }
 }
 
@@ -171,26 +165,33 @@ async function guardarSeccion(seccion) {
 // =============================================
 
 async function finalizarYGuardar() {
-  await guardarSeccion(6);
+  var guardado = await guardarSeccion(6);
+  if (!guardado) return;
 
-  if (!valoracionId) return;
+  if (!valoracionId) valoracionId = sessionStorage.getItem('valoracionId');
+  if (!valoracionId) {
+    mostrarToast('No se encontró la valoración activa.', true);
+    return;
+  }
 
   try {
-    var res  = await fetch('../api/valoraciones', {
+    var res = await fetch('../api/valoraciones', {
       method: 'PUT',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
       body: new URLSearchParams({ valoracionId: valoracionId })
     });
     var json = await res.json();
 
-    if (json.ok) {
-      mostrarToast('Valoración completada ✓');
-      // Generar PDF después de guardar
-      setTimeout(function() { finalizarValoracion(); }, 800);
-    } else {
-      mostrarToast('Error al finalizar la valoración.', true);
+    if (!res.ok || !json.ok) {
+      throw new Error(json.mensaje || 'No se pudo finalizar la valoración.');
     }
+
+    mostrarToast('Valoración completada. Regresando al panel…');
+    sessionStorage.removeItem('valoracionId');
+    window.location.replace('dashboard-estudiante.html');
   } catch (e) {
-    mostrarToast('Error de conexión al finalizar.', true);
+    console.error('Error al finalizar la valoración:', e);
+    mostrarToast(e.message || 'Error de conexión al finalizar.', true);
   }
 }
 
