@@ -245,6 +245,7 @@ public void insertarPatronVida(PatronVida p) {
             ps.setInt(1, valoracionId);
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
+                out.put("pacienteDatosGuardados", true);
                 out.put("nombrePaciente",   rs.getString("nombre"));
                 out.put("edadPaciente",     rs.getObject("edad"));
                 out.put("generoPaciente",   rs.getString("genero"));
@@ -270,6 +271,7 @@ public void insertarPatronVida(PatronVida p) {
             ps.setInt(1, valoracionId);
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
+                out.put("entornoGuardado", true);
                 String[] jsonCols = {"tipo_piso","tipo_pared","tipo_techo","tipo_luz",
                     "abastecimiento_agua","purificacion_agua","drenaje","tratamiento_basura",
                     "fauna_nociva","animales_domesticos"};
@@ -291,6 +293,7 @@ public void insertarPatronVida(PatronVida p) {
             ps.setInt(1, valoracionId);
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
+                out.put("patronVidaGuardado", true);
                 out.put("relacionFamiliar",    rs.getString("relacion_familiar"));
                 out.put("ingresoEconomico",    rs.getString("ingreso_economico"));
                 out.put("dependenciaEconomica",rs.getString("dependencia_economica"));
@@ -331,7 +334,10 @@ public void insertarPatronVida(PatronVida p) {
         
                 // Detectar siguiente sección sin completar
         int seccionActual = 0;
-        if (out.has("tipoPiso")) seccionActual = 2;
+        if (out.optBoolean("pacienteDatosGuardados")) seccionActual = 1;
+        if (out.optBoolean("entornoGuardado") && out.optBoolean("patronVidaGuardado")) {
+            seccionActual = 2;
+        }
         out.put("seccionActual", seccionActual);
     } catch (Exception e) { e.printStackTrace(); return null; }
     return out;
