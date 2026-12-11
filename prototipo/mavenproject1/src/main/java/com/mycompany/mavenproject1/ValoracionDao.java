@@ -94,51 +94,57 @@ public class ValoracionDao {
     
     // ── Inserta o actualiza entorno ──────────────────────
 public void insertarEntorno(entorno e) throws SQLException, ClassNotFoundException {
+    String columnas = "tipo_piso, tipo_pared, tipo_techo, tipo_luz, abastecimiento_agua, " +
+        "purificacion_agua, drenaje, tratamiento_basura, fauna_nociva, animales_domesticos, " +
+        "num_animales, animales_vacunados";
 
-    String sql =
-        "INSERT INTO entorno " +
-        "(valoracion_id, tipo_piso, tipo_pared, tipo_techo, tipo_luz, " +
-        " abastecimiento_agua, purificacion_agua, drenaje, tratamiento_basura, " +
-        " fauna_nociva, animales_domesticos, num_animales, animales_vacunados) " +
-        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) " +
-        "ON DUPLICATE KEY UPDATE " +
-        " tipo_piso=VALUES(tipo_piso), " +
-        " tipo_pared=VALUES(tipo_pared), " +
-        " tipo_techo=VALUES(tipo_techo), " +
-        " tipo_luz=VALUES(tipo_luz), " +
-        " abastecimiento_agua=VALUES(abastecimiento_agua), " +
-        " purificacion_agua=VALUES(purificacion_agua), " +
-        " drenaje=VALUES(drenaje), " +
-        " tratamiento_basura=VALUES(tratamiento_basura), " +
-        " fauna_nociva=VALUES(fauna_nociva), " +
-        " animales_domesticos=VALUES(animales_domesticos), " +
-        " num_animales=VALUES(num_animales), " +
-        " animales_vacunados=VALUES(animales_vacunados)";
+    String insertar = "INSERT INTO entorno (valoracion_id, " + columnas + ") " +
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
+    String actualizar = "UPDATE entorno SET tipo_piso=?, tipo_pared=?, tipo_techo=?, tipo_luz=?, " +
+        "abastecimiento_agua=?, purificacion_agua=?, drenaje=?, tratamiento_basura=?, " +
+        "fauna_nociva=?, animales_domesticos=?, num_animales=?, animales_vacunados=? WHERE id=?";
 
-    try (Connection con = Dbconnection.getConnection();
-         PreparedStatement ps = con.prepareStatement(sql)) {
+    try (Connection con = Dbconnection.getConnection()) {
+        Integer idExistente = null;
+        try (PreparedStatement buscar = con.prepareStatement(
+                "SELECT id FROM entorno WHERE valoracion_id=? ORDER BY id LIMIT 1")) {
+            buscar.setInt(1, e.getValoracionId());
+            try (ResultSet rs = buscar.executeQuery()) {
+                if (rs.next()) idExistente = rs.getInt("id");
+            }
+        }
 
-        ps.setInt(1, e.getValoracionId());
-
-        ps.setString(2,  e.getTipoPiso());
-        ps.setString(3,  e.getTipoPared());
-        ps.setString(4,  e.getTipoTecho());
-        ps.setString(5,  e.getTipoLuz());
-
-        ps.setString(6,  e.getAbastecimientoAgua());
-        ps.setString(7,  e.getPurificacionAgua());
-        ps.setString(8,  e.getDrenaje());
-        ps.setString(9,  e.getTratamientoBasura());
-
-        ps.setString(10, e.getFaunaNociva());
-        ps.setString(11, e.getAnimalesDomesticos());
-
-        ps.setString(12, nullIfBlank(e.getNumAnimales()));
-        ps.setString(13, nullIfBlank(e.getAnimalesVacunados()));
-
-        ps.executeUpdate();
+        if (idExistente == null) {
+            try (PreparedStatement ps = con.prepareStatement(insertar)) {
+                ps.setInt(1, e.getValoracionId());
+                bindEntorno(ps, e, 2);
+                ps.executeUpdate();
+            }
+        } else {
+            try (PreparedStatement ps = con.prepareStatement(actualizar)) {
+                bindEntorno(ps, e, 1);
+                ps.setInt(13, idExistente);
+                ps.executeUpdate();
+            }
+        }
     }
 }
+
+private void bindEntorno(PreparedStatement ps, entorno e, int inicio) throws SQLException {
+    ps.setString(inicio++, e.getTipoPiso());
+    ps.setString(inicio++, e.getTipoPared());
+    ps.setString(inicio++, e.getTipoTecho());
+    ps.setString(inicio++, e.getTipoLuz());
+    ps.setString(inicio++, e.getAbastecimientoAgua());
+    ps.setString(inicio++, e.getPurificacionAgua());
+    ps.setString(inicio++, e.getDrenaje());
+    ps.setString(inicio++, e.getTratamientoBasura());
+    ps.setString(inicio++, e.getFaunaNociva());
+    ps.setString(inicio++, e.getAnimalesDomesticos());
+    ps.setString(inicio++, nullIfBlank(e.getNumAnimales()));
+    ps.setString(inicio, nullIfBlank(e.getAnimalesVacunados()));
+}
+
 public void insertarPatronVida(PatronVida p) throws SQLException, ClassNotFoundException {
     String columnas =
         "relacion_familiar, ingreso_economico, dependencia_economica, estado_nutricional, " +
@@ -324,9 +330,6 @@ public void insertarKatz(int valoracionId, int[] respuestas, int puntaje,
                 out.put("ingresoEconomico",    rs.getString("ingreso_economico"));
                 out.put("dependenciaEconomica",rs.getString("dependencia_economica"));
                 out.put("estadoNutricional",   rs.getString("estado_nutricional"));
-                out.put("peso", rs.getString("peso"));
-                out.put("talla", rs.getString("talla"));
-                out.put("cabello", rs.getString("imc"));
                 out.put("cabello",  rs.getString("cabello"));
                 out.put("mucosas",  rs.getString("mucosas"));
                 out.put("piel",     rs.getString("piel"));
