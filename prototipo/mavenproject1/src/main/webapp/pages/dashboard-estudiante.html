@@ -476,7 +476,7 @@
       </div>
 
       <button class="btn-nueva-val"
-        onclick="navegar('avisoConfidencialidad.html')">
+        onclick="iniciarNuevaValoracion()">
         + Nueva Valoración
       </button>
 
@@ -633,14 +633,21 @@ async function cargarValoraciones() {
   }
 }
 
+function iniciarNuevaValoracion() {
+  sessionStorage.removeItem('valoracionId');
+  sessionStorage.removeItem('modoLectura');
+  window.location.href = 'avisoConfidencialidad.html';
+}
+
 function continuarValoracion(id) {
   sessionStorage.setItem('valoracionId', id);
+  sessionStorage.removeItem('modoLectura');
   window.location.href = 'formularioValoracion.html';
 }
 
 function verValoracion(id) {
   sessionStorage.setItem('valoracionId', id);
-  // Por ahora redirige al formulario — se puede cambiar a vista de resumen después
+  sessionStorage.setItem('modoLectura', 'true');
   window.location.href = 'formularioValoracion.html';
 }
 
