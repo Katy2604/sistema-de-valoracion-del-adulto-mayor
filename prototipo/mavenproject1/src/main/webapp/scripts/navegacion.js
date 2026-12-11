@@ -35,7 +35,7 @@ async function cambiarSeccion(n) {
       btnSig.textContent = 'Guardando...';
     }
 
-    await guardarSeccion(seccionActual);
+    var guardadoCorrectamente = await guardarSeccion(seccionActual);
 
     // Restaurar botón
     if (btnSig) {
@@ -44,6 +44,7 @@ async function cambiarSeccion(n) {
     }
 
     guardandoSeccion = false;
+    if (!guardadoCorrectamente) return;
   }
 
   // Ocultar sección actual
