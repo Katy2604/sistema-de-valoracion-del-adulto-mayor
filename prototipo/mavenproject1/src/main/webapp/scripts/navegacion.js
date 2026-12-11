@@ -46,25 +46,27 @@ async function cambiarSeccion(n) {
     guardandoSeccion = false;
   }
 
-  // Ocultar sección actual
+  // Ocultar la sección actual.
   var secAnterior = document.getElementById('sec-' + seccionActual);
-  var pasoAnterior = document.getElementById('paso-' + seccionActual);
-  if (secAnterior)  secAnterior.classList.remove('activa');
-  if (pasoAnterior) {
-    pasoAnterior.classList.remove('activo');
-    if (avanzando) pasoAnterior.classList.add('completado');
-  }
+  if (secAnterior) secAnterior.classList.remove('activa');
 
   seccionActual = n;
 
-  // Mostrar nueva sección
-  var secNueva  = document.getElementById('sec-' + seccionActual);
-  var pasoNuevo = document.getElementById('paso-' + seccionActual);
-  if (secNueva)  secNueva.classList.add('activa');
-  if (pasoNuevo) {
-    pasoNuevo.classList.remove('completado');
-    pasoNuevo.classList.add('activo');
+  // Sincronizar todos los pasos, incluidos los que se saltaron al reanudar.
+  for (var i = 0; i < totalSecciones; i++) {
+    var paso = document.getElementById('paso-' + i);
+    if (!paso) continue;
+    paso.classList.remove('activo');
+    if (i < seccionActual) {
+      paso.classList.add('completado');
+    } else if (i === seccionActual) {
+      paso.classList.remove('completado');
+      paso.classList.add('activo');
+    }
   }
+
+  var secNueva = document.getElementById('sec-' + seccionActual);
+  if (secNueva) secNueva.classList.add('activa');
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
