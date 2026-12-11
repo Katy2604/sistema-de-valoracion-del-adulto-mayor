@@ -4,11 +4,10 @@ window.onload = function() {
   generarPreguntasGds();
   generarPreguntasKatz();
   cargandoInicial = true;
-  cargarDatosGuardados().then(function(seccion) {
-    // En modo lectura se muestra la valoración desde el principio.
-    if (sessionStorage.getItem('modoLectura') !== 'true' && seccion > 0) {
-      cambiarSeccion(seccion);
-    }
+  cargarDatosGuardados().then(function() {
+    // Siempre iniciar en Datos generales.
+    // Los datos guardados se cargan, pero no se salta automáticamente
+    // a otra sección ni se marcan pasos como completados sin revisión.
     cargandoInicial = false;
   });
   
