@@ -5,7 +5,10 @@ window.onload = function() {
   generarPreguntasKatz();
   cargandoInicial = true;
   cargarDatosGuardados().then(function(seccion) {
-    if (seccion > 0) cambiarSeccion(seccion);
+    // En modo lectura se muestra la valoración desde el principio.
+    if (sessionStorage.getItem('modoLectura') !== 'true' && seccion > 0) {
+      cambiarSeccion(seccion);
+    }
     cargandoInicial = false;
   });
   
@@ -15,7 +18,10 @@ window.onload = function() {
   });
   document.querySelector('.btn-cerrar').onclick = function() {
     sessionStorage.removeItem('modoLectura');
-    window.location.href = 'dashboard-maestro.html';
+    var rol = sessionStorage.getItem('usuarioRol');
+    window.location.href = rol === 'maestro'
+      ? 'dashboard-maestro.html'
+      : 'dashboard-estudiante.html';
   };
 }
 };
