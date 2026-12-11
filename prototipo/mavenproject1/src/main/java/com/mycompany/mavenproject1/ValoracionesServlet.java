@@ -147,8 +147,14 @@ public class ValoracionesServlet extends HttpServlet {
             int valoracionId = Integer.parseInt(params.getOrDefault("valoracionId", "0"));
 
             if (valoracionId > 0) {
-                dao.marcarCompletada(valoracionId);
-                json.put("ok", true);
+                boolean actualizada = dao.marcarCompletada(valoracionId);
+                if (actualizada) {
+                    json.put("ok", true);
+                } else {
+                    res.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                    json.put("ok", false);
+                    json.put("mensaje", "No se encontró la valoración para finalizar.");
+                }
             } else {
                 res.setStatus(400);
                 json.put("ok", false);
