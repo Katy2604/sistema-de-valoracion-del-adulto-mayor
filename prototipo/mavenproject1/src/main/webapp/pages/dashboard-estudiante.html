@@ -547,7 +547,24 @@
 </div>
 
 <script>
+var modoPruebas = new URLSearchParams(window.location.search).get('modoPruebas') === '1';
+
 document.addEventListener('DOMContentLoaded', function() {
+  if (modoPruebas) {
+    // En pruebas no se consulta sesión ni se hacen peticiones a la API/BD.
+    document.getElementById('saludo').textContent = 'Bienvenido/a, Estudiante de pruebas';
+    document.getElementById('statTotal').textContent = '—';
+    document.getElementById('statProgreso').textContent = '—';
+    document.getElementById('statCompletas').textContent = '—';
+    document.getElementById('tablaValoraciones').innerHTML =
+      '<tr><td colspan="6" style="text-align:center; color:#777; padding:2rem;">' +
+      'Modo de pruebas: los registros y las operaciones con la base de datos están desactivados.' +
+      '</td></tr>';
+    document.querySelector('.badge-usuario').textContent = 'Estudiante · Pruebas';
+    document.querySelector('.btn-cerrar').style.display = 'none';
+    return;
+  }
+
   verificarSesion();
   cargarValoraciones();
 });
@@ -584,16 +601,11 @@ async function cargarValoraciones() {
       document.getElementById('statTotal').textContent = '0';
       document.getElementById('statProgreso').textContent = '0';
       document.getElementById('statCompletas').textContent = '0';
-
       return;
     }
 
     var total = lista.length;
-
-    var completas = lista.filter(function(v) {
-      return v.completada;
-    }).length;
-
+    var completas = lista.filter(function(v) { return v.completada; }).length;
     var progreso = total - completas;
 
     document.getElementById('statTotal').textContent = total;
@@ -601,35 +613,23 @@ async function cargarValoraciones() {
     document.getElementById('statCompletas').textContent = completas;
 
     tbody.innerHTML = lista.map(function(v) {
-
       var estadoBadge = v.completada
         ? '<span class="badge badge-completada">Completada</span>'
         : '<span class="badge badge-progreso">En progreso</span>';
-
       var retro = v.tieneRetro
         ? '<span class="badge badge-revision">Ver retroalimentación</span>'
         : '<span style="color:#bbb; font-size:0.78rem;">Sin retroalimentación</span>';
-
       var accion = v.completada
         ? '<button class="btn-ver" onclick="verValoracion(' + v.id + ')">Ver</button>'
         : '<button class="btn-ver" onclick="continuarValoracion(' + v.id + ')">Continuar</button>';
-
-      return '<tr>' +
-        '<td>#V-' + String(v.id).padStart(4, '0') + '</td>' +
+      return '<tr><td>#V-' + String(v.id).padStart(4, '0') + '</td>' +
         '<td>' + (v.nombrePaciente || 'Sin nombre') + '</td>' +
-        '<td>' + formatearFecha(v.fechaRegistro) + '</td>' +
-        '<td>' + estadoBadge + '</td>' +
-        '<td>' + retro + '</td>' +
-        '<td>' + accion + '</td>' +
-        '</tr>';
-
+        '<td>' + formatearFecha(v.fechaRegistro) + '</td><td>' + estadoBadge +
+        '</td><td>' + retro + '</td><td>' + accion + '</td></tr>';
     }).join('');
-
   } catch (e) {
-
     document.getElementById('tablaValoraciones').innerHTML =
       '<tr><td colspan="6" style="text-align:center; color:#c0392b; padding:2rem;">Error al cargar valoraciones.</td></tr>';
-
   }
 }
 
@@ -640,7 +640,6 @@ function continuarValoracion(id) {
 
 function verValoracion(id) {
   sessionStorage.setItem('valoracionId', id);
-  // Por ahora redirige al formulario — se puede cambiar a vista de resumen después
   window.location.href = 'formularioValoracion.html';
 }
 
@@ -650,10 +649,7 @@ function cerrarSesion() {
 
 function formatearFecha(ts) {
   if (!ts) return '—';
-
-  var d = new Date(ts);
-
-  return d.toLocaleDateString('es-MX');
+  return new Date(ts).toLocaleDateString('es-MX');
 }
 </script>
 
